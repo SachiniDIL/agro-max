@@ -4,35 +4,52 @@ import {extractToken, isAdmin} from "@/lib/utils/auth";
 
 export async function GET(request) {
     try {
-        const {searchParams} = new URL(request.url);
+        console.log("GET /products called");
+
+        const { searchParams } = new URL(request.url);
 
         // Get and convert query params
         const page = Math.max(1, parseInt(searchParams.get("page")) || 1);
         const size = Math.max(1, Math.min(100, parseInt(searchParams.get("size")) || 10));
+        const search = searchParams.get("search") || "";
+
+        console.log("Query params:", { page, size, search });
 
         const offset = (page - 1) * size;
+        console.log("Calculated offset:", offset);
 
         // Validate integers
         if (!Number.isInteger(size) || !Number.isInteger(offset) || size <= 0 || offset < 0) {
+            console.warn("Invalid pagination values");
             return Response.json({
                 success: false,
                 message: "Invalid pagination values"
-            }, {status: 400});
+            }, { status: 400 });
         }
 
+        // Build the WHERE clause and values array
+        const searchCondition = search.trim()
+            ? "WHERE LOWER(name) LIKE LOWER(?) OR LOWER(code) LIKE LOWER(?)"
+            : "";
+        const searchValues = search.trim() ? [`%${search}%`, `%${search}%`] : [];
+
+        console.log("Fetching total count...");
+        const totalQuery = `SELECT COUNT(*) as total FROM products ${searchCondition}`;
         const totalResult = await executeQuery({
-            query: "SELECT COUNT(*) as total FROM products"
+            query: totalQuery,
+            values: searchValues
         });
-
         const total = totalResult[0].total;
+        console.log("Total products found:", total);
 
-        // Build query directly (safe since we validated integers above)
+        console.log("Fetching paginated products...");
+        const productsQuery = `SELECT * FROM products ${searchCondition} ORDER BY createdAt DESC LIMIT ${size} OFFSET ${offset}`;
+
         const products = await executeQuery({
-            query: `SELECT *
-                    FROM products
-                    ORDER BY createdAt DESC LIMIT ${size}
-                    OFFSET ${offset}`
+            query: productsQuery,
+            values: searchValues
         });
+        console.log(`Fetched ${products.length} products`);
 
         return Response.json({
             success: true,
@@ -41,7 +58,7 @@ export async function GET(request) {
             total,
             totalPages: Math.ceil(total / size),
             data: products
-        }, {status: 200});
+        }, { status: 200 });
 
     } catch (error) {
         console.error("GET Products Error:", error);
@@ -49,10 +66,9 @@ export async function GET(request) {
             success: false,
             message: "Failed to fetch products",
             error: error.message
-        }, {status: 500});
+        }, { status: 500 });
     }
 }
-
 //add product
 export async function POST(request) {
     const connection = await getConnection(); // Start DB connection for transaction
