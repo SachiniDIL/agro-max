@@ -16,14 +16,17 @@ function Products() {
     const [isLoading, setIsLoading] = useState(false)
     const router = useRouter();
 
-    useEffect(() => {
-        fetchProducts()
-    }, [size, page])
 
     const fetchProducts = async () => {
         setIsLoading(true)
         try {
-            const response = await fetch(`/api/products?page=${page}&size=${size}`, {
+            // Build URL with search parameter
+            let url = `/api/products?page=${page}&size=${size}`
+            if (searchTerm.trim()) {
+                url += `&search=${encodeURIComponent(searchTerm)}`
+            }
+
+            const response = await fetch(url, {
                 method: "GET",
             })
 
@@ -32,11 +35,12 @@ function Products() {
             }
 
             const json = await response.json();
+            console.log(json)
             const data = json.data;
             setProducts(Array.isArray(data) ? data : [])
             setTotalProducts(json.total)
             setTotalPages(json.totalPages)
-            
+
         } catch (error) {
             console.error("Error fetching products:", error)
             setProducts([])
@@ -45,6 +49,11 @@ function Products() {
             setIsLoading(false)
         }
     }
+
+    useEffect(() => {
+        fetchProducts()
+    }, [size, page, searchTerm]) // Added searchTerm as dependency
+
 
     const handleAddProduct = () => {
         router.push("/admin/add-product")
@@ -108,12 +117,6 @@ function Products() {
         toast.success("Delete operation cancelled")
     }
 
-    const filteredCategories = Array.isArray(products)
-        ? products.filter((product) =>
-            product.name.toLowerCase().includes(searchTerm.toLowerCase())
-        )
-        : []
-
     const handleChange = (e) => {
         const newSize = Number(e.target.value)
         setSize(newSize)
@@ -129,18 +132,7 @@ function Products() {
     const handleSearch = (e) => {
         const value = e.target.value
         setSearchTerm(value)
-
-        if (value.trim()) {
-            const filteredCount = products.filter((product) =>
-                product.name.toLowerCase().includes(value.toLowerCase())
-            ).length
-
-            if (filteredCount === 0) {
-                toast.error(`No products found matching "${value}"`)
-            } else {
-                toast.success(`Found ${filteredCount} product${filteredCount === 1 ? '' : 's'} matching "${value}"`)
-            }
-        }
+        setPage(1) // Reset to first page when searching
     }
 
     return (
@@ -174,6 +166,7 @@ function Products() {
                             <option value="10">10</option>
                             <option value="20">20</option>
                             <option value="50">50</option>
+                            <option value="100">100</option>
                         </select>
                     </div>
 
@@ -195,7 +188,7 @@ function Products() {
                     <div className="text-center py-8 text-muted-foreground">
                         Loading products...
                     </div>
-                ) : filteredCategories.length > 0 ? (
+                ) : products.length > 0 ? (
                     <table
                         className="min-w-full bg-white shadow-lg rounded-xl overflow-hidden border border-gray-200/50">
                         <thead className="bg-gradient-to-r from-slate-50 to-gray-50">
@@ -224,7 +217,7 @@ function Products() {
                         </tr>
                         </thead>
                         <tbody className="divide-y divide-gray-100">
-                        {filteredCategories.map((product, index) => (
+                        {products.map((product, index) => (
                             <tr key={product.id}
                                 className="group hover:bg-gradient-to-r hover:from-blue-50/30 hover:to-indigo-50/30 transition-all duration-200 ease-in-out">
                                 <td className="px-6 py-4 text-center">
