@@ -31,9 +31,15 @@ const ProductCard = React.memo(({ product }) => {
                 </div>
             </div>
             <div className="flex flex-row justify-between bottom-0 px-1">
-                <div className="poppins-text font-semibold text-[14px] tracking-widest mt-2">
-                    Rs.{displayPrice.toLocaleString()}
+                <div className='flex flex-col'>
+                    <div className="poppins-text font-semibold text-[14px] tracking-widest">
+                        Rs.{displayPrice.toLocaleString()}
+                    </div>
+                    <div className="poppins-text text-[11px] tracking-widest">
+                        {product.sku}
+                    </div>
                 </div>
+
                 <button
                     onClick={handleBuyNow}
                     className="flex justify-center roboto-text font-medium text-[12px] bg-[#097E41] text-white px-[20px] py-[8px] rounded-[6px] cursor-pointer hover:bg-[#0a8f4a] transition-colors"
