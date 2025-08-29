@@ -54,7 +54,7 @@ export async function PUT(request, { params }) {
         await isAdmin(token);
 
         const body = await request.json();
-        const { isActive, imageUrl, categoryId, subCategoryId } = body;
+        const { isActive, imageUrl, categoryId, subCategoryId, name } = body;
 
         if (isActive === undefined && imageUrl === undefined && categoryId === undefined) {
             return Response.json({
@@ -108,6 +108,11 @@ export async function PUT(request, { params }) {
         if (subCategoryId !== undefined) {
             updates.push("subCategoryId = ?");
             values.push(subCategoryId);
+        }
+
+        if (name !== undefined) {
+            updates.push("name = ?");
+            values.push(name);
         }
 
         values.push(id); // For WHERE clause

@@ -36,7 +36,7 @@ const ProductCard = React.memo(({ product }) => {
                         Rs.{displayPrice.toLocaleString()}
                     </div>
                     <div className="poppins-text text-[11px] tracking-widest">
-                        {product.sku}
+                        SKU: {product.sku}
                     </div>
                 </div>
 
